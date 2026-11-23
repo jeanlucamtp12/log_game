@@ -31,7 +31,23 @@ import {
 import { tocar, iniciarLoop } from "./audio.js";
 import { iconSvg, mountIcons, typeIconSvg } from "./icons.js";
 
-const SAVE_KEY = "lunar07-save";
+// Modo do jogo: "?modo=livre" na URL abre o Modo Livre (sobrevive ao F5). Sem indicação = campanha.
+const FREE = new URLSearchParams(window.location.search).get("modo") === "livre";
+const FREE_COUNT = 5; // objetos por rodada no Modo Livre
+// Cada modo tem o seu save: o Modo Livre nunca lê nem grava o save da campanha (e vice-versa).
+const SAVE_KEY = FREE ? "lunar07-save-livre" : "lunar07-save";
+// Arquivo permanente do catálogo: guarda tudo que já foi catalogado e não é apagado ao recomeçar.
+const ARCHIVE_KEY = "lunar07-arquivo";
+function readArchive() {
+  try { const a = JSON.parse(localStorage.getItem(ARCHIVE_KEY)); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function addToArchive(id) {
+  const a = readArchive();
+  if (a.includes(id)) return;
+  a.push(id);
+  try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(a)); } catch { /* sem armazenamento */ }
+}
+const archiveSet = () => new Set([...readArchive(), ...(state?.cataloged ?? [])]);
 const SAVE_VERSION = 5; // v5: missão 1 volta a pedir 2 objetos (1 em lat/lon + 1 em UA); saves anteriores são descartados
 const TOTAL_REQUIRED = MISSIONS.reduce((sum, m) => sum + m.requiredCount, 0);
 const SPACE = "espaco";
@@ -129,6 +145,9 @@ const el = {
   endEyebrow: $("end-eyebrow"),
   endTitle: $("end-title"),
   endSummary: $("mission-summary"),
+  endTag: $("end-tag"),
+  btnEndMenu: $("btn-end-menu"),
+  briefing: $("free-briefing"),
   btnCatalogConfirm: $("btn-catalog-confirm"),
   gameOverModal: $("game-over-modal"),
   btnReports: $("btn-reports"),
@@ -203,6 +222,14 @@ function defaultState() {
       L('Digite "help" para ver os comandos disponíveis.', 'Type "help" to see the available commands.'),
     ],
     lang: isEnglish() ? "en" : "pt", // idioma em que as conversas e o terminal foram gravados
+    mode: FREE ? "livre" : "campanha",
+    round: 1, // Modo Livre: número da rodada
+    freeUsed: [], // Modo Livre: objetos já catalogados que não entram no próximo sorteio
+    freeSyncAt: FREE ? randomSyncAt() : 0, // Modo Livre: depois de quantos objetos aparece o erro de sincronização
+    freeSyncDone: false,
+    freeSyncCode: null, // índice em REPORTS do erro sorteado
+    freeSyncs: 0, // erros de sincronização resolvidos na rodada
+    briefingSeen: false,
   };
 }
 
@@ -219,6 +246,9 @@ const STATIC_TEXT_PAIRS = [
   ["Digite o código de sincronização. Consulte o Manual, aba Protocolos.", "Type the sync code. Check the Manual, Protocols tab."],
   ["CÓDIGO ACEITO. Sincronização restabelecida. Abrindo relatório da L.O.G.…", "CODE ACCEPTED. Sync restored. Opening the L.O.G. report…"],
   ["Sincronização restabelecida.", "Sync restored."],
+  ["Rodada reiniciada com novo sorteio. Integridade e XP restauradas.", "Round restarted with a new draw. Integrity and XP restored."],
+  ["Rodada concluída. Integridade e XP restauradas.", "Round complete. Integrity and XP restored."],
+  ["ARQUIVO COMPLETO. Todos os objetos foram catalogados. O sorteio recomeça do zero.", "ARCHIVE COMPLETE. Every object has been cataloged. The draw starts over."],
 ];
 function translateSavedText(st, from, to) {
   const pairs = [...MISSION_TEXT_PAIRS, ...STATIC_TEXT_PAIRS];
@@ -240,7 +270,37 @@ const escapeHtml = (value) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const currentMission = () => MISSIONS[state.missionIndex];
+// Modo Livre: o erro de sincronização aparece depois do 1º ao 5º objeto catalogado (um por rodada)
+const rankName = (score) => {
+  const r = XP_RANKS.find(([min]) => score >= min) ?? XP_RANKS[XP_RANKS.length - 1];
+  return L(r[1], r[2]);
+};
+
+// Modo Livre: resumo do que fazer, mostrado ao entrar
+function showBriefing() {
+  el.briefing.classList.remove("hidden");
+  $("btn-briefing-ok").focus({ preventScroll: true });
+}
+function closeBriefing() {
+  el.briefing.classList.add("hidden");
+  state.briefingSeen = true;
+  saveState();
+}
+
+function randomSyncAt() {
+  return 1 + Math.floor(Math.random() * FREE_COUNT);
+}
+
+// Modo Livre: rodada sintética no lugar de MISSIONS[missionIndex] (sem intro nem outro).
+const freeMission = () => ({
+  id: state.round,
+  title: L("MODO LIVRE", "FREE MODE"),
+  requiredCount: FREE_COUNT,
+  tutorial: false,
+  intro: [],
+  outro: [],
+});
+const currentMission = () => (FREE ? freeMission() : MISSIONS[state.missionIndex]);
 const relicById = (id) => RELICS.find((r) => r.id === id);
 const isCataloged = (id) => state.cataloged.includes(id);
 const currentRelicIds = () => state.missionRelics[state.missionIndex] ?? [];
@@ -249,7 +309,7 @@ const missionCatalogedCount = () => currentRelicIds().length - missionRemaining(
 const assignedRelicIds = () => Object.values(state.missionRelics).flat();
 const totalUnread = () => Object.values(state.unread).reduce((a, b) => a + b, 0);
 // Enquanto houver transmissão não lida, só Msgs e Manual ficam liberados.
-const isLocked = () => totalUnread() > 0 || state.outroPending;
+const isLocked = () => !FREE && (totalUnread() > 0 || state.outroPending);
 // Enquanto houver erro de sincronização, só Terminal (para o código) e Manual ficam liberados.
 const isWarning = () => state.checkpointPending;
 // "Objeto encontrado" e "Missão concluída" ficam no vidro até o jogador responder:
@@ -292,13 +352,19 @@ const imageCredit = (relic) => (relic.imageCaption ? `${relic.imageCaption} · N
 // Nunca repete objeto entre missões. Com 2+ objetos, garante ao menos um de cada local.
 // O restante é sorteado entre os que sobraram, sem esgotar um local a ponto de faltar
 // objeto para as missões seguintes que também exigem um de cada.
+// No Modo Livre o sorteio é sempre usado: exclui o que já foi catalogado nesse modo (state.freeUsed).
 function pickMissionRelics(index) {
-  const mission = MISSIONS[index];
-  const fixed = (mission.relics ?? []).filter((id) => RELICS.some((r) => r.id === id));
+  const mission = FREE ? currentMission() : MISSIONS[index];
+  const fixed = FREE ? [] : (mission.relics ?? []).filter((id) => RELICS.some((r) => r.id === id));
   if (fixed.length) return fixed;
-  const used = new Set(assignedRelicIds());
+  if (FREE && RELICS.filter((r) => !state.freeUsed.includes(r.id)).length < mission.requiredCount) {
+    // acabou o acervo: avisa e recomeça o sorteio do zero
+    state.freeUsed = [];
+    state.terminalLines.push(L("ARQUIVO COMPLETO. Todos os objetos foram catalogados. O sorteio recomeça do zero.", "ARCHIVE COMPLETE. Every object has been cataloged. The draw starts over."));
+  }
+  const used = new Set(FREE ? state.freeUsed : assignedRelicIds());
   const pool = RELICS.filter((r) => !used.has(r.id));
-  const later = MISSIONS.slice(index + 1).filter((m) => m.requiredCount >= 2).length;
+  const later = FREE ? 0 : MISSIONS.slice(index + 1).filter((m) => m.requiredCount >= 2).length;
   const picked = [];
   const take = (list) => {
     const relic = list[Math.floor(Math.random() * list.length)];
@@ -373,6 +439,7 @@ function loadState() {
   state.missionStartedAt = Date.now();
   if (state.pauseAt != null) state.pauseAt = state.missionStartedAt;
   if (!Array.isArray(state.terminalLines)) state.terminalLines = defaultState().terminalLines;
+  if (!Array.isArray(state.freeUsed)) state.freeUsed = [];
   ensureMissionRelics();
   persistenceReady = true;
 }
@@ -1083,18 +1150,33 @@ async function restartMission() {
   el.gameOverModal.classList.add("hidden");
   const ids = currentRelicIds(); // mesmos objetos: a missão recomeça, não é re-sorteada
   state.cataloged = state.cataloged.filter((id) => !ids.includes(id));
+  if (FREE) {
+    // Modo Livre: a rodada recomeça com novo sorteio
+    state.freeUsed = state.freeUsed.filter((id) => !ids.includes(id));
+    state.missionRelics = {};
+    state.freeSyncAt = randomSyncAt();
+    state.freeSyncDone = false;
+    state.freeSyncs = 0;
+    state.checkpointPending = false;
+    state.pauseAt = null;
+  }
   state.lives = MAX_LIVES;
   state.score = MAX_SCORE;
   state.hintsUsed = 0;
   state.missionMistakes = 0;
   state.terminalLines = defaultState().terminalLines;
   state.missionSummary = null;
+  if (FREE) ensureMissionRelics();
   resetTutorialTip();
   clearSelection();
   resetCoordForm();
   render();
   await playWake("short");
   startClock();
+  if (FREE) {
+    appendTerminal(L("Rodada reiniciada com novo sorteio. Integridade e XP restauradas.", "Round restarted with a new draw. Integrity and XP restored."));
+    return;
+  }
   receiveMessages([L("Missão reiniciada. Integridade e XP restauradas.", "Mission restarted. Integrity and XP restored.")], state.missionIndex, { focus: true });
 }
 
@@ -1125,6 +1207,8 @@ function confirmCatalog() {
   if (!id) return;
   foundRelicId = null;
   if (!isCataloged(id)) state.cataloged.push(id);
+  addToArchive(id);
+  if (FREE && !state.freeUsed.includes(id)) state.freeUsed.push(id);
   clearSelection();
   el.foundModal.classList.add("hidden");
   saveState();
@@ -1140,6 +1224,17 @@ function confirmCatalog() {
 // um warning vermelho (ERRO-xxxx) fica no centro do vidro e o terminal só aceita o código de
 // sincronização da carta coringa desse erro. Com o código certo, o relatório abre no vidro.
 function checkCheckpoint() {
+  if (FREE) {
+    // Modo Livre: um erro de sincronização aleatório por rodada, sem relatório
+    if (state.freeSyncDone || missionCatalogedCount() < state.freeSyncAt) return false;
+    state.freeSyncDone = true;
+    state.freeSyncCode = Math.floor(Math.random() * REPORTS.length);
+    state.checkpointPending = true;
+    state.pauseAt = Date.now();
+    saveState();
+    raiseSyncWarning();
+    return true;
+  }
   const due = Math.floor(state.cataloged.length / CHECKPOINT_EVERY);
   if (due <= state.checkpointsReached || due > REPORTS.length) return false;
   state.checkpointsReached = due;
@@ -1150,9 +1245,12 @@ function checkCheckpoint() {
   return true;
 }
 
+// Erro de sincronização pendente: na campanha segue a ordem dos relatórios; no Modo Livre é sorteado.
+const pendingSync = () => (FREE ? REPORTS[state.freeSyncCode ?? 0] : REPORTS[state.reports.length]);
+
 function raiseSyncWarning() {
   tocar("alarm"); // sirene quando o warning vermelho aparece no vidro
-  const data = REPORTS[state.reports.length];
+  const data = pendingSync();
   if (data) {
     const lines = [
       L(`ALERTA ${data.errorCode} · interferência de sincronização com a L.O.G..`, `ALERT ${data.errorCode} · sync interference with L.O.G.`),
@@ -1173,9 +1271,9 @@ function renderWarning() {
   el.syncWarning.hidden = !warn;
   el.commandInput.placeholder = warn ? L("código de sincronização", "sync code") : L("digite um comando", "type a command");
   if (!warn) return;
-  const data = REPORTS[state.reports.length];
+  const data = pendingSync();
   el.syncCode.textContent = data?.errorCode ?? L("ERRO-0000", "ERROR-0000");
-  el.syncNote.hidden = state.reports.length > 0; // aviso extra só no primeiro erro
+  el.syncNote.hidden = FREE || state.reports.length > 0; // aviso extra só no primeiro erro
 }
 
 const normCode = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1184,7 +1282,7 @@ const syncAnswer = (report) => normCode(report.alias ?? report.code);
 
 // Terminal travado: qualquer entrada passa por aqui até o código certo ser digitado.
 function trySyncCode(raw) {
-  const pending = REPORTS[state.reports.length];
+  const pending = pendingSync();
   if (!pending) {
     // segurança: erro sem relatório correspondente não pode travar o jogo
     state.checkpointPending = false;
@@ -1211,6 +1309,17 @@ function trySyncCode(raw) {
 }
 
 function acceptSyncCode(card) {
+  if (FREE) {
+    state.freeSyncs += 1;
+    state.checkpointPending = false;
+    state.missionStartedAt += Date.now() - (state.pauseAt ?? Date.now());
+    state.pauseAt = null;
+    saveState();
+    appendTerminal(L("CÓDIGO ACEITO. Sincronização restabelecida.", "CODE ACCEPTED. Sync restored."));
+    renderBadges();
+    if (missionRemaining().length === 0) setTimeout(completeMission, 600);
+    return;
+  }
   const n = state.reports.length + 1;
   state.usedCodes.push(card.code);
   state.reports.push({ n, code: card.code, stats: reportStats() });
@@ -1317,10 +1426,11 @@ function closeReport() {
 
 // Roda sempre que o relatório sai do vidro (botão Continuar, X ou troca de painel).
 function afterReport() {
+  if (FREE) return;
   if (finalReportFlow) {
     finalReportFlow = false;
     reportFlow = false;
-    resetGame();
+    showCampaignFinished();
     return;
   }
   if (isLocked() && !state.checkpointPending) {
@@ -1397,6 +1507,7 @@ function showMissionEnd() {
   state.outroFrom = 0;
   saveState();
 
+  if (FREE) return showFreeRoundEnd(mission);
   el.endEyebrow.textContent =
     state.missionIndex >= MISSIONS.length - 1
       ? L("Arquivo central restaurado", "Central archive restored")
@@ -1410,13 +1521,89 @@ function showMissionEnd() {
   `;
   closeAllMonitors();
   hideTarget();
+  el.endTag.textContent = L("Relatório final", "Final report");
   el.endModal.classList.remove("hidden");
   renderBadges();
   $("btn-next-mission").focus({ preventScroll: true });
 }
 
+// Modo Livre: relatório da rodada (só o status, sem diretrizes nem logs), com Continuar ou Sair
+function showFreeRoundEnd(mission) {
+  const sm = state.missionSummary;
+  const row = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+  el.endEyebrow.textContent = L("Rodada concluída", "Round complete");
+  el.endTag.textContent = L("Relatório da rodada", "Round report");
+  el.endTitle.textContent = mission.title;
+  el.endSummary.innerHTML = [
+    row(L("Integridade", "Integrity"), `${sm.lives} / ${MAX_LIVES}`),
+    row(L("XP final", "Final XP"), sm.score),
+    row(L("XP gasta", "XP spent"), Math.max(0, MAX_SCORE - sm.score)),
+    row(L("Patente", "Rank"), rankName(sm.score)),
+    row(L("Dicas usadas", "Hints used"), state.hintsUsed),
+    row(L("Coordenadas erradas", "Wrong coordinates"), state.missionMistakes),
+    row(L("Erros de sincronização", "Sync errors"), state.freeSyncs),
+    row(L("Tempo", "Time"), sm.time),
+    row(L("Objetos", "Objects"), `${sm.found} / ${FREE_COUNT}`),
+  ].join("");
+  $("btn-next-mission").textContent = L("Continuar (5 novos objetos)", "Continue (5 new objects)");
+  el.btnEndMenu.hidden = false;
+  closeAllMonitors();
+  hideTarget();
+  el.endModal.classList.remove("hidden");
+  renderBadges();
+  $("btn-next-mission").focus({ preventScroll: true });
+}
+
+// Fim da história: jogar de novo ou voltar ao menu (o catálogo fica guardado)
+let campaignFinished = false;
+function showCampaignFinished() {
+  campaignFinished = true;
+  el.endEyebrow.textContent = L("História concluída", "Story complete");
+  el.endTag.textContent = L("Relatório final", "Final report");
+  el.endTitle.textContent = L("Arquivo central restaurado", "Central archive restored");
+  el.endSummary.innerHTML = `<p class="modal-text">${L(
+    "Você concluiu todas as missões. Os objetos encontrados continuam salvos no catálogo.",
+    "You completed every mission. The objects you found stay saved in the catalog.",
+  )}</p>`;
+  $("btn-next-mission").textContent = L("Jogar a história novamente", "Play the story again");
+  el.btnEndMenu.hidden = false;
+  closeAllMonitors();
+  hideTarget();
+  el.endModal.classList.remove("hidden");
+  renderBadges();
+  $("btn-next-mission").focus({ preventScroll: true });
+}
+
+function nextFreeRound() {
+  state.round += 1;
+  state.missionRelics = {};
+  state.freeSyncAt = randomSyncAt();
+  state.freeSyncDone = false;
+  state.freeSyncs = 0;
+  state.selectedId = null;
+  state.lives = MAX_LIVES;
+  state.score = MAX_SCORE;
+  state.missionStartScore = MAX_SCORE;
+  state.hintsUsed = 0;
+  state.missionMistakes = 0;
+  state.missionElapsedMs = 0;
+  state.missionSummary = null;
+  state.terminalLines.push(L("Rodada concluída. Integridade e XP restauradas.", "Round complete. Integrity and XP restored."));
+  ensureMissionRelics();
+  clearSelection();
+  render();
+  startClock();
+}
+
 function nextMission() {
   el.endModal.classList.add("hidden");
+  el.btnEndMenu.hidden = true;
+  $("btn-next-mission").textContent = L("Continuar", "Continue");
+  if (FREE) return nextFreeRound();
+  if (campaignFinished) {
+    campaignFinished = false;
+    return resetGame();
+  }
   if (state.missionIndex >= MISSIONS.length - 1) {
     showRecoveredReport(); // ao fechar, afterReport() reinicia o jogo
     return;
@@ -1459,6 +1646,7 @@ async function resetGame() {
   render();
   await playWake("full");
   startClock();
+  if (FREE) return;
   receiveMessages(currentMission().intro, state.missionIndex, { focus: true });
 }
 
@@ -1697,6 +1885,11 @@ function runCommand(raw) {
     return appendTerminal(L("NENHUM ALVO SELECIONADO. Escolha um objetivo na seleção de missão.", "NO TARGET SELECTED. Choose a target in the Mission panel."));
   }
 
+  // XP zerado: acabaram as dicas
+  if (state.score <= 0) {
+    return appendTerminal(L("XP ESGOTADO. Não há mais dicas disponíveis nesta missão.", "XP DEPLETED. No more hints are available in this mission."));
+  }
+
   // Dica difícil (XP > 2000, custa 500) ou fácil (XP <= 2000, custa 1000)
   const tier = hintTier(state.score);
   const cost = hintCost(state.score);
@@ -1741,8 +1934,9 @@ function renderCatalogFilters() {
 }
 
 function filteredRelics() {
+  const archived = archiveSet();
   return RELICS.filter((r) => {
-    if (!isCataloged(r.id)) return false; // só aparece o que o jogador já catalogou
+    if (!archived.has(r.id)) return false; // só aparece o que o jogador já catalogou (em qualquer partida)
     const year = Number(r.fields.ano);
     const typeOk = catalogFilter.type === "all" || r.type === catalogFilter.type;
     const placeOk = catalogFilter.location === "all" || r.location === catalogFilter.location;
@@ -1752,11 +1946,12 @@ function filteredRelics() {
 
 function renderCatalog() {
   renderCatalogFilters();
-  el.catalogCount.textContent = `${pad(state.cataloged.length)} / ${pad(TOTAL_REQUIRED)}`;
+  const archived = archiveSet();
+  el.catalogCount.textContent = `${pad(archived.size)} / ${pad(FREE ? RELICS.length : TOTAL_REQUIRED)}`;
   const items = filteredRelics();
   el.catalogList.innerHTML = items.length
     ? items.map(cardHtml).join("")
-    : `<p class="catalog-empty">${state.cataloged.length ? L("Nenhum objeto neste filtro.", "No objects match this filter.") : L("Nenhum objeto catalogado ainda.", "No objects cataloged yet.")}</p>`;
+    : `<p class="catalog-empty">${archived.size ? L("Nenhum objeto neste filtro.", "No objects match this filter.") : L("Nenhum objeto catalogado ainda.", "No objects cataloged yet.")}</p>`;
 }
 
 function cardHtml(relic) {
@@ -2009,6 +2204,8 @@ function bindEvents() {
   el.btnTarget.addEventListener("click", toggleTarget);
   el.btnMission.addEventListener("click", () => openMonitor("objectives"));
   el.btnCatalog.addEventListener("click", () => openMonitor("catalog"));
+  el.btnEndMenu.addEventListener("click", () => { window.location.href = "./index.html"; });
+  $("btn-briefing-ok").addEventListener("click", closeBriefing);
   el.btnMessages.addEventListener("click", () => openMonitor("messages"));
   el.btnTerminal.addEventListener("click", () => openMonitor("terminal"));
   el.btnManual.addEventListener("click", () => openMonitor("manual"));
@@ -2098,6 +2295,14 @@ function fitConsole() {
 // ===== Init =====
 async function init() {
   if (document.documentElement.classList.contains("sem-mobile")) return; // celular: só o aviso
+  // Modo Livre: esconde (sem apagar) tudo o que é da história: Msgs, Relatórios, checkpoints, manual
+  el.shell.classList.toggle("is-free-mode", FREE);
+  if (FREE) {
+    el.btnMessages.hidden = true;
+    el.btnReports.hidden = true;
+    el.btnCatalog.hidden = true;
+    document.title = L("L.O.G — Modo Livre", "L.O.G — Free Mode");
+  }
   iniciarLoop("salaOperacoes"); // som da nave durante o jogo (a ambientação é só do menu inicial)
   fitConsole();
   window.addEventListener("resize", fitConsole);
@@ -2117,6 +2322,13 @@ async function init() {
   const needsIntro = !(state.messages[state.missionIndex]?.length);
   await playWake("full");
   if (state.lives <= 0) return showGameOver();
+  if (FREE) {
+    if (!state.briefingSeen) showBriefing();
+    if (state.checkpointPending) return;
+    // sem transmissões: recarregou com a rodada concluída = reabre o resumo
+    if (currentRelicIds().length && missionRemaining().length === 0) completeMission();
+    return;
+  }
   if (state.checkpointPending) {
     // recarregou com erro de sincronização: o warning já voltou ao vidro (render)
     if (needsIntro) receiveMessages(currentMission().intro);

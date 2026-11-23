@@ -65,13 +65,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('click', (e) => {
         if (e.target.closest('.aviso-mobile')) return;
+        // Modo Livre: mesmo gameplay da nave, sem a história e com objetos sorteados
+        if (e.target.closest('#btnModoLivre')) {
+            if (ehCelular()) mostrarAviso();
+            return; // no computador, abre a escolha Alex / Neil (index.html)
+        }
         for (const [seletor, pagina] of Object.entries(destinos)) {
             if (e.target.closest(seletor)) {
                 if (seletor === '.lado-tela' && ehCelular()) {
                     mostrarAviso();
                     return;
                 }
-                window.location.href = pagina;
+                const livre = historia && historia.dataset.modo === 'livre';
+                if (seletor === '.lado-tela' && livre) { window.location.href = 'jogo.html?modo=livre'; return; }
+                window.location.href = pagina + (seletor === '.lado-mesa' ? '?guia=1' : '');
                 return;
             }
         }

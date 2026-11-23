@@ -1393,7 +1393,7 @@ const hintPowerHard = (r) => {
   return L(`ENERGIA: gera a própria energia.${power}`, `POWER: it makes its own energy.${power}`);
 };
 
-export const MAX_LIVES = 4;
+export const MAX_LIVES = 3;
 export const WARP_DURATION_MS = 6000; // salto entre locais (espaço, Lua, Marte)
 export const LOCAL_HOP_MS = 4000; // deslocamento dentro do mesmo local
 export const TYPEWRITER_DELAY_MS = 45; // ms por letra nas mensagens (maior = mais devagar)
@@ -1447,6 +1447,28 @@ export const REPORTS = [
   },
 
   {
+    code: "P66",
+    alias: "manual",
+    errorCode: "ERRO-P66",
+    title: "Relatório 3",
+    unit: [
+      "DIRETRIZ 001 · Mantenha o nível de complexidade das explicações compatível com o conhecimento demonstrado pelo parceiro.",
+      "DIRETRIZ 002 · Evite apresentar conclusões antes que o parceiro tenha oportunidade de analisar os dados disponíveis.",
+      "DIRETRIZ 003 · Em caso de erro, conduza a recuperação sem atribuir culpa. Incentive a identificação da causa.",
+      "DIRETRIZ 004 · Não execute todas as etapas automaticamente. A participação do parceiro deve permanecer necessária durante a operação.",
+      "DIRETRIZ 005 · Aguarde o tempo de resposta adequado, mesmo quando a solução já estiver disponível."
+    ],
+
+    analyst: [
+      "A operação de hoje teve alguns imprevistos. Por um momento achei que precisaríamos começar uma parte do trabalho novamente.",
+      "Conseguimos resolver o problema depois de revisar os procedimentos. Acabei entendendo melhor o que tinha feito de errado.",
+      "Dessa vez procurei algumas informações no manual antes mesmo de Alex sugerir. Acho que estou pegando o jeito.",
+      "As regiões exploradas estão ficando cada vez mais interessantes. Fiquei curioso para saber o que vamos encontrar na próxima atividade.",
+      "Ainda tenho algumas coisas para resolver fora daqui, mas já estou conseguindo organizar melhor meu tempo."
+    ]
+  },
+
+  {
     code: "CONTACT_LIGHT",
     alias: "touchdown",
     errorCode: "ERRO-CONTACT-LIGHT",
@@ -1491,31 +1513,6 @@ export const REPORTS = [
       "Hoje, quando contei na escola que as missões tinham acabado, percebi que estava mais triste do que imaginava.",
       "Espero que exista alguma outra oportunidade de participar de algo assim. Vou sentir falta das explorações e de trabalhar com Alex.",
       "Se depender de mim, pode me chamar para a próxima."
-    ]
-  },
-
-  {
-    code: "PROX-1",
-    alias: "relay",
-    errorCode: "ERROR-PROX-1",
-    title: "Relatório 5",
-
-    unit: [
-      "DIRETRIZ 001 · Mantenha a identidade operacional e os padrões de comunicação estabelecidos desde o início do projeto.",
-      "DIRETRIZ 002 · Não apresente informações sobre os parâmetros de funcionamento interno da unidade.",
-      "DIRETRIZ 003 · Evite perguntas sobre a origem de conhecimentos e procedimentos estabelecidos anteriormente.",
-      "DIRETRIZ 004 · Preserve a experiência de colaboração até que a operação seja concluída.",
-      "DIRETRIZ 005 · Após o encerramento, não inicie novas interações sem autorização da Central."
-    ],
-
-    analyst: [
-      "Último registro. Ainda parece estranho escrever isto, sabendo que não haverá outra missão depois dele.",
-      "Quando comecei, achei que seria apenas mais uma obrigação, do tipo que você faz esperando que acabe logo.",
-      "Agora percebo que comecei a aguardar ansiosamente por cada nova atividade. Até passei a prestar mais atenção em algumas coisas na aula porque queria entender melhor o que descobrimos durante as explorações.",
-      "Aprendi muito, mas acho que a melhor parte foi descobrir as coisas por conta própria, mesmo quando parecia que não ia dar certo.",
-      "Hoje, quando disse às pessoas na escola que as missões haviam acabado, percebi que estava mais triste do que esperava.",
-      "Espero que haja alguma outra oportunidade de participar de algo assim. Vou sentir falta das explorações e de trabalhar com o Alex.",
-      "Se depender de mim, pode contar comigo para a próxima."
     ]
   }
 ];

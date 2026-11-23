@@ -202,7 +202,37 @@
         'Recomeçar missão': 'Restart mission',
         'Visor do operador': 'Operator display',
         'iniciando…': 'starting…',
-        'Clique para pular': 'Click to skip'
+        'Clique para pular': 'Click to skip',
+
+        // Modo Livre
+        'Catalogue os 5 objetos da rodada. Cada rodada sorteia objetos novos.': 'Catalog the 5 objects in the round. Each round draws new objects.',
+        'missão recomeça': 'mission starts over',
+        'rodada recomeça com novo sorteio': 'round starts over with a new draw',
+        'Onde você digita comandos para pedir dicas.': 'Where you type commands to ask for hints.',
+        'Quanto tempo a rodada está levando.': 'How long the round is taking.',
+        'Nova rodada.': 'New round.',
+        'errar a coordenada tira 1 ponto de integridade. Se a integridade chegar a zero, a': 'a wrong coordinate costs 1 integrity point. If integrity reaches zero, the',
+        'Rodada falhou': 'Round failed',
+        'A nave perdeu contato com o setor. Os objetos desta rodada foram perdidos e uma nova rodada começa com outro sorteio.':
+            'The ship lost contact with the sector. The objects in this round were lost, and a new round starts with another draw.',
+        'Recomeçar rodada': 'Restart round',
+        'Sair para o menu': 'Exit to menu',
+        'Modo Livre · Briefing': 'Free Mode · Briefing',
+        'Como jogar a rodada': 'How to play the round',
+        'Missão:': 'Mission:',
+        'abra o painel Missão e escolha um dos 5 objetos sorteados.': 'open the Mission panel and choose one of the 5 drawn objects.',
+        'Alvo:': 'Target:',
+        'descreva a imagem do objeto ao seu parceiro com as cartas (Neil).': 'describe the object’s image to your partner with the cards (Neil).',
+        'Navegador:': 'Navigator:',
+        'digite a coordenada que ele encontrar na carta e aperte Ir.': 'type the coordinates they find on the card and press Go.',
+        'Terminal:': 'Terminal:',
+        'peça dicas se precisar. Cada dica gasta XP; sem XP, sem dicas.': 'ask for hints if you need them. Each hint costs XP; no XP, no hints.',
+        'Cuidado:': 'Careful:',
+        'a nave tem 3 de integridade. Cada coordenada errada tira 1.': 'the ship has 3 integrity points. Each wrong coordinate takes 1.',
+        'Erro de sincronização:': 'Sync error:',
+        'em algum momento da rodada o sinal cai. Leia o código ao parceiro (aba Protocolos do Manual) e digite a senha no Terminal.': 'at some point in the round the signal drops. Read the code to your partner (Manual, Protocols tab) and type the password in the Terminal.',
+        'Catalogue os 5 objetos para ver o relatório da rodada.': 'Catalog the 5 objects to see the round report.',
+        'Começar': 'Start'
     };
 
     document.title = 'Debris Archive — Ship';

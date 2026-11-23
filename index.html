@@ -42,6 +42,10 @@
                 <img src="./home/img/historia_en.png" alt="História">
             </button>
 
+            <button type="button" id="btnModoLivre" class="opcao-menu opcao-texto">
+                <span class="opcao-texto-rotulo">Modo Livre</span>
+            </button>
+
             <button type="button" id="btnCatalogo" class="opcao-menu">
                 <img src="./home/img/catalogo.png" alt="Catálogo">
             </button>
@@ -214,7 +218,12 @@
                 (aberta ? fecharCreditos : abrirCreditos).focus({ preventScroll: true });
             }
 
-            abrir.addEventListener('click', function () { alternar(true); });
+            // História e Modo Livre abrem a mesma escolha Alex / Neil; o modo fica em data-modo
+            abrir.addEventListener('click', function () { historia.dataset.modo = 'historia'; alternar(true); });
+            document.getElementById('btnModoLivre').addEventListener('click', function () {
+                if (document.body.classList.contains('modo-celular')) return; // home.js mostra o aviso
+                historia.dataset.modo = 'livre'; alternar(true);
+            });
             voltar.addEventListener('click', function () { alternar(false); });
             abrirCreditos.addEventListener('click', function () { alternarCreditos(true); });
             fecharCreditos.addEventListener('click', function () { alternarCreditos(false); });

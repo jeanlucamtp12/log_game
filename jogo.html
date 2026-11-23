@@ -335,7 +335,8 @@
                         Terminal). Cada dica custa XP (veja a aba Eficiência).</b></li>
                     <li><b>Indique as coordenadas. No Navegador, informe as coordenada recebidas do seu assistente.</b>
                     </li>
-                    <li><b>Catalogue todos os objetos da missão</b></li>
+                    <li class="campaign-only"><b>Catalogue todos os objetos da missão</b></li>
+                    <li class="free-only"><b>Catalogue os 5 objetos da rodada. Cada rodada sorteia objetos novos.</b></li>
                   </ol>
                 </article>
 
@@ -346,7 +347,7 @@
                     <li><b>Longetude: digite o número que acompanha L</b></li>
                   </ul>
                   <p class="manual-note"><b>Atenção:</b> errar a coordenada tira 1 ponto de integridade. Se a
-                    integridade chegar a zero, a missão recomeça.</p>
+                    integridade chegar a zero, a <span class="campaign-only">missão recomeça</span><span class="free-only">rodada recomeça com novo sorteio</span>.</p>
                 </article>
               </div>
 
@@ -410,17 +411,18 @@
                     </div>
                     <div>
                       <dt><span data-icon="terminal" data-size="18"></span>Terminal</dt>
-                      <dd>Onde você digita comandos para pedir dicas ou resolver erros.</dd>
+                      <dd class="campaign-only">Onde você digita comandos para pedir dicas ou resolver erros.</dd>
+                      <dd class="free-only">Onde você digita comandos para pedir dicas.</dd>
                     </div>
                     <div>
                       <dt><span data-icon="catalog" data-size="18"></span>Catálogo</dt>
                       <dd>Os objetos que você já encontrou.</dd>
                     </div>
-                    <div>
+                    <div class="campaign-only">
                       <dt><span data-icon="message" data-size="18"></span>Mensagens</dt>
                       <dd>Mensagens da L.O.G. O ponto vermelho avisa que tem mensagem nova.</dd>
                     </div>
-                    <div>
+                    <div class="campaign-only">
                       <dt><span data-icon="report" data-size="18"></span>Relatório</dt>
                       <dd>Relatórios que você liberou ao resolver erros.</dd>
                     </div>
@@ -453,7 +455,8 @@
                     </div>
                     <div>
                       <dt>Tempo</dt>
-                      <dd>Quanto tempo a missão está levando.</dd>
+                      <dd class="campaign-only">Quanto tempo a missão está levando.</dd>
+                      <dd class="free-only">Quanto tempo a rodada está levando.</dd>
                     </div>
                     <div>
                       <dt>Luz da cabine</dt>
@@ -495,7 +498,8 @@
                       laranja e as próximas dicas passam a ser fáceis.</li>
                     <li><b>Recuperação.</b> Ao acertar uma coordenada você ganha XP. Estando na faixa laranja, o XP sobe
                       para pelo menos 3000 e as dicas voltam a ser difíceis. Acima dela, soma 1000.</li>
-                    <li><b>Nova missão.</b> O XP volta para 5000.</li>
+                    <li class="campaign-only"><b>Nova missão.</b> O XP volta para 5000.</li>
+                    <li class="free-only"><b>Nova rodada.</b> O XP volta para 5000.</li>
                   </ol>
                   <p class="manual-note"><b>Dica de ouro:</b> tente a coordenada com o que você já sabe da carta antes
                     de pedir ajuda. Dica fácil gasta XP rápido e o XP baixo derruba sua patente.</p>
@@ -642,13 +646,14 @@
         <div class="monitor-screen mission-end-card">
           <header class="monitor-header">
             <span class="eyebrow" id="end-eyebrow"></span>
-            <span class="glass-tag"><i></i>Relatório final</span>
+            <span class="glass-tag" id="end-tag"><i></i>Relatório final</span>
           </header>
           <div class="monitor-body end-body">
             <h3 id="end-title"></h3>
             <div class="mission-summary" id="mission-summary"></div>
             <div class="found-actions">
               <button class="primary-button" id="btn-next-mission" type="button">Continuar</button>
+              <button class="primary-button secondary-button" id="btn-end-menu" type="button" hidden>Sair para o menu</button>
             </div>
           </div>
         </div>
@@ -796,11 +801,29 @@
 
     <div class="modal hidden" id="game-over-modal" role="dialog" aria-label="Fim de jogo">
       <div class="mission-end-card">
-        <span class="eyebrow">Missão falhou</span>
+        <span class="eyebrow campaign-only">Missão falhou</span>
+        <span class="eyebrow free-only">Rodada falhou</span>
         <h3>Integridade da nave esgotada</h3>
-        <p class="modal-text">A nave perdeu contato com o setor. Os objetos catalogados nesta missão foram perdidos e
+        <p class="modal-text free-only">A nave perdeu contato com o setor. Os objetos desta rodada foram perdidos e uma nova rodada começa com outro sorteio.</p>
+        <p class="modal-text campaign-only">A nave perdeu contato com o setor. Os objetos catalogados nesta missão foram perdidos e
           você volta ao início dela.</p>
-        <button class="primary-button" id="btn-restart" type="button">Recomeçar missão</button>
+        <button class="primary-button" id="btn-restart" type="button"><span class="campaign-only">Recomeçar missão</span><span class="free-only">Recomeçar rodada</span></button>
+      </div>
+    </div>
+    <div class="modal hidden free-briefing" id="free-briefing" role="dialog" aria-labelledby="briefing-title">
+      <div class="mission-end-card">
+        <span class="eyebrow">Modo Livre · Briefing</span>
+        <h3 id="briefing-title">Como jogar a rodada</h3>
+        <ol class="briefing-steps">
+          <li><b>Missão:</b> abra o painel Missão e escolha um dos 5 objetos sorteados.</li>
+          <li><b>Alvo:</b> descreva a imagem do objeto ao seu parceiro com as cartas (Neil).</li>
+          <li><b>Navegador:</b> digite a coordenada que ele encontrar na carta e aperte Ir.</li>
+          <li><b>Terminal:</b> peça dicas se precisar. Cada dica gasta XP; sem XP, sem dicas.</li>
+          <li><b>Cuidado:</b> a nave tem 3 de integridade. Cada coordenada errada tira 1.</li>
+          <li><b>Erro de sincronização:</b> em algum momento da rodada o sinal cai. Leia o código ao parceiro (aba Protocolos do Manual) e digite a senha no Terminal.</li>
+        </ol>
+        <p class="modal-text">Catalogue os 5 objetos para ver o relatório da rodada.</p>
+        <button class="primary-button" id="btn-briefing-ok" type="button">Começar</button>
       </div>
     </div>
     <div class="wake-layer" id="wake-layer" aria-hidden="true">

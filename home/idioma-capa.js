@@ -17,6 +17,7 @@
         'Alex controla a nave.': 'Alex flies the ship.',
         'Neil tem as cartas-chave.': 'Neil holds the key cards.',
         'História': 'Story',
+        'Modo Livre': 'Free Mode',
         'Catálogo': 'Catalog',
         'Linguagem': 'Language',
         'Créditos': 'Credits',

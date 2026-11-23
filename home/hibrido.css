@@ -854,3 +854,25 @@
 }
 
 /* Generated with the assistance of: Claude Code */
+
+/* ---------- Opção "Modo Livre" (texto no lugar da imagem) ---------- */
+.opcao-texto .opcao-texto-rotulo {
+    display: block;
+    height: var(--altura-opcao);
+    line-height: var(--altura-opcao);
+    font-family: var(--fonte-tela);
+    font-weight: 900;
+    font-size: calc(var(--altura-opcao) * 0.78);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4f8486;
+    text-shadow: 0 3px 0 rgba(12, 0, 34, 0.65);
+    transition: text-shadow 0.22s ease, filter 0.22s ease;
+    user-select: none;
+    white-space: nowrap;
+}
+.opcao-texto:hover .opcao-texto-rotulo,
+.opcao-texto:focus-visible .opcao-texto-rotulo {
+    text-shadow: 0 5px 0 rgba(12, 0, 34, 0.65), 0 0 16px rgba(200, 15, 208, 0.8);
+    filter: brightness(1.1);
+}

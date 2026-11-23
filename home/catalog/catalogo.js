@@ -40,9 +40,14 @@ function lerColetadas() {
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY));
     // não confere a versão do save: o jogo muda esse número a cada mudança grande e o catálogo só precisa da lista
-    if (save && Array.isArray(save.cataloged)) {
-      return new Set(save.cataloged);
-    }
+    let arquivo = [];
+    try { arquivo = JSON.parse(localStorage.getItem("lunar07-arquivo")) || []; } catch { /* ok */ }
+    const livre = JSON.parse(localStorage.getItem("lunar07-save-livre"));
+    return new Set([
+      ...(Array.isArray(arquivo) ? arquivo : []),
+      ...(save && Array.isArray(save.cataloged) ? save.cataloged : []),
+      ...(livre && Array.isArray(livre.cataloged) ? livre.cataloged : []),
+    ]);
   } catch {
     /* sem save ou ilegível: nenhuma carta coletada */
   }

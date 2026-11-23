@@ -4358,3 +4358,20 @@ button.catalog-card:hover {
     padding: 7px 11px;
   }
 }
+/* ===== Modo Livre: esconde o que é da história (o código da campanha continua no lugar) ===== */
+.ship-shell:not(.is-free-mode) .free-only,
+.is-free-mode .campaign-only,
+.is-free-mode #btn-messages,
+.is-free-mode #btn-reports,
+.is-free-mode #btn-catalog {
+  display: none !important;
+}
+
+/* Modo Livre: briefing inicial e botão de sair */
+.free-briefing { z-index: 60; }
+.free-briefing .mission-end-card { max-width: 560px; text-align: left; }
+.briefing-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.4; }
+.briefing-steps b { color: var(--cyan, currentColor); }
+.secondary-button { background: transparent !important; }
+#mission-end-modal .found-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#mission-end-modal .mission-summary .modal-text { grid-column: 1 / -1; }
