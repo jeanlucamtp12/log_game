@@ -18,7 +18,6 @@
             'Alex’s story mode (flying the ship) is not available on phone screens yet. Open the game on a computer to play. Meanwhile, you can play with Neil’s virtual deck.',
         'Abrir o deck do Neil': 'Open Neil’s deck',
         'Voltar ao menu': 'Back to menu',
-        'Voltar ao menu (ESC)': 'Back to menu (ESC)',
 
         // vidro e painéis
         'Visor da nave': 'Ship display',

@@ -116,13 +116,13 @@
     </div>
   </div>
   <main class="ship-shell">
-    <a class="ship-exit" href="./index.html" aria-label="Voltar ao menu (ESC)" title="Voltar ao menu (ESC)">
+    <a class="ship-exit" href="./index.html" aria-label="Voltar ao menu" title="Voltar ao menu">
       <span class="ship-exit-led" aria-hidden="true"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v8" />
         <path d="M6.6 6.6a8 8 0 1 0 10.8 0" />
       </svg>
-      <span class="ship-exit-label">Menu<small>ESC</small></span>
+      <span class="ship-exit-label">Menu</span>
     </a>
     <section class="viewport" id="viewport" aria-label="Visor da nave">
       <div class="space-scene" aria-hidden="true">
@@ -199,6 +199,7 @@
       <div class="target-view" id="target-view" hidden>
         <div class="target-frame">
           <img id="target-image" src="" alt="" />
+          <button id="btn-target-expand" class="icon-button target-expand" type="button" aria-label="Ampliar alvo" title="Ampliar alvo" aria-pressed="false">⤢</button>
           <span class="target-corner corner-tl"></span>
           <span class="target-corner corner-tr"></span>
           <span class="target-corner corner-bl"></span>

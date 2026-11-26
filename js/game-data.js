@@ -1,6 +1,7 @@
 // Conteúdo estático do jogo: missões, objetos (relíquias) e narrativa.
 // Os objetos vêm do arquivo oficial de cartas (objects.json, L.O.G. — Legacy of Giants),
 // com os textos originais (em inglês). As imagens são as fotos/ilustrações oficiais da NASA.
+import { RELIC_TEXT_PT } from "./relic-text-pt.js";
 
 // ---- Idioma (EN | PT) ----
 // O idioma vem de js/idioma.js (window.LOG_IDIOMA), carregado no <head> de cada página.
@@ -1801,6 +1802,28 @@ const RECOVEREDREPORT_EN = {
 // Pares [português, inglês] de todas as falas das missões: o main.js usa para traduzir
 // conversas já salvas quando o jogador troca de idioma no meio do jogo.
 export const MISSION_TEXT_PAIRS = [];
+
+// Os renderizadores compartilham estes getters: catálogo, achado e dicas usam
+// o idioma atual, preservando os valores numéricos e os identificadores do save.
+const CATEGORY_PT = {
+  rover: "Rovers e veículos", lander: "Pousadores", probe: "Sondas e telescópios",
+  debris: "Pedaços de nave e entulho", objects: "Objetos",
+};
+function localizedField(obj, field, pt) {
+  const en = obj[field];
+  Object.defineProperty(obj, field, { get: () => L(pt, en), enumerable: true, configurable: true });
+}
+RELIC_TYPES.forEach((type) => localizedField(type, "label", CATEGORY_PT[type.id]));
+RELICS.forEach((relic) => {
+  const pt = RELIC_TEXT_PT[relic.id];
+  if (!pt) return;
+  for (const field of ["name", "description", "imageCaption"]) localizedField(relic, field, pt[field]);
+  localizedField(relic, "category", CATEGORY_PT[relic.type]);
+  localizedField(relic.fields, "categoria", CATEGORY_PT[relic.type]);
+  for (const field of ["weight", "height"]) localizedField(relic, field, String(relic[field]).replaceAll(".", ",").replace("N/A", "N/D").replace("not found", "Não informado"));
+  for (const field of ["peso", "altura"]) localizedField(relic.fields, field, String(relic.fields[field]).replaceAll(".", ",").replace("N/A", "N/D").replace("not found", "Não informado"));
+  localizedField(relic.fields, "energia", String(relic.fields.energia).replace("Battery", "Bateria").replace("None", "Nenhuma").replace("N/A", "N/D"));
+});
 
 function bilingual(obj, field, en) {
   const pt = obj[field];

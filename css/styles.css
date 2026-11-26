@@ -4427,3 +4427,94 @@ html:has(.ship-shell), html:has(.ship-shell) body { overflow: hidden; overscroll
 @media (max-height: 600px) {
   .mission-end-card { max-height: calc(100dvh - 16px); overflow-y: auto; }
 }
+/* celular: painel aberto ocupa a tela inteira (acima do painel da nave) para sobrar espaço de leitura */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  .monitor-overlay, .monitor-overlay.side-left, .monitor-overlay.side-right,
+  .monitor-overlay.side-center {
+    z-index: 45; top: 60px; bottom: 8px; padding: 0;
+  }
+  .monitor-overlay .monitor-screen { flex: 1 1 auto; height: 100%; max-height: 100%; }
+  .monitor-overlay .monitor-header { padding: 6px 8px 6px 14px; }
+  .terminal-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .terminal-body .terminal-output { flex: 1 1 auto; min-height: 0; }
+  .terminal-body .terminal-form { flex: none; }
+  .monitor-body.manual-body { flex: 1 1 auto; gap: 8px; padding: 10px; }
+  .manual-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 8px; scrollbar-width: none; touch-action: pan-x; }
+  .manual-tabs::-webkit-scrollbar { display: none; }
+  .manual-tab { flex: none; padding: 5px 10px; font-size: 12px; gap: 5px; }
+}
+
+/* Celulares: painéis ocupam o vidro, nunca os comandos da nave. */
+.target-expand { display: none; }
+.phone-layout .ship-console { bottom: calc(var(--phone-keyboard-gap, 0px) / var(--console-scale)); }
+.phone-layout .monitor-overlay,
+.phone-layout .monitor-overlay.side-left,
+.phone-layout .monitor-overlay.side-right,
+.phone-layout .monitor-overlay.side-center,
+.phone-layout .monitor-overlay.side-modal {
+  top: calc(var(--phone-visible-top, 0px) + 8px);
+  bottom: calc(var(--phone-keyboard-gap, 0px) + var(--phone-console-height, var(--console-h)) + 8px);
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  padding: 0;
+  translate: none;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.phone-layout .monitor-overlay .monitor-screen {
+  width: 100%; height: 100%; max-height: 100%; min-height: 0;
+  flex: 1; transform: none; border-radius: 6px;
+}
+.phone-layout .monitor-header { flex: none; padding: 4px 100px 4px 12px; }
+.phone-layout .monitor-body { flex: 1; min-height: 0; padding: 10px 12px; }
+.phone-layout .terminal-body { overflow: hidden; }
+.phone-layout .terminal-output { flex: 1; min-height: 0; }
+.phone-layout .terminal-form { flex: none; margin-top: 6px; }
+.phone-layout #mission-command { font-size: 16px; min-height: 36px; }
+.phone-layout .manual-body { gap: 8px; overflow: hidden; }
+.phone-layout .manual-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; gap: 6px; touch-action: pan-x; }
+.phone-layout .manual-tab { flex: none; padding: 5px 10px; font-size: 12px; }
+.phone-layout .manual-panels { flex: 1; min-height: 0; overflow-y: auto; }
+.phone-layout .monitor-overlay.side-modal { align-items: stretch; }
+.phone-layout .found-card .found-body { overflow-y: auto; align-content: start; }
+.phone-layout .found-card .found-info { min-height: 0; }
+.phone-layout .found-card .found-actions { position: sticky; bottom: 0; background: var(--screen); padding-top: 8px; }
+.phone-layout .target-view {
+  top: 60px; bottom: calc(var(--phone-console-height, var(--console-h)) + 12px);
+  left: auto; right: 12px; translate: none; padding: 0;
+  display: flex; align-items: center;
+  z-index: 5;
+}
+.phone-layout .target-frame { width: min(230px, 40vw); max-height: 100%; }
+.phone-layout .target-expand {
+  display: grid; position: absolute; top: 8px; left: 8px;
+  background: var(--screen); color: var(--cyan); border: 1px solid var(--line);
+  font-size: 24px; cursor: pointer; z-index: 1;
+}
+.phone-layout .target-view.is-expanded {
+  inset: 8px 8px calc(var(--phone-keyboard-gap, 0px) + var(--phone-console-height, var(--console-h)) + 8px);
+  background: var(--screen); z-index: 6;
+}
+.phone-layout .target-view.is-expanded .target-frame { width: 100%; height: 100%; aspect-ratio: auto; }
+.phone-layout .target-view.is-expanded img { object-fit: contain; }
+@media (orientation: landscape) and (max-width: 760px) {
+  .phone-layout { --console-h-base: 154px; }
+  .phone-layout .console-deck {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 270px) minmax(0, 1fr);
+    padding: 16px 12px 8px;
+  }
+  .phone-layout .console-center {
+    display: flex; flex-direction: column; grid-column: 2; grid-row: 1; gap: 5px;
+  }
+  .phone-layout .console-left { grid-column: 1; grid-row: 1; }
+  .phone-layout .console-right { grid-column: 3; grid-row: 1; }
+  .phone-layout .status-monitor { height: 58px; min-height: 58px; }
+  .phone-layout .ship-btn-label { font-size: 10px; }
+  .phone-layout .ship-btn-bezel { height: 38px; }
+}

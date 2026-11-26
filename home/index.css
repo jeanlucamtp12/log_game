@@ -855,7 +855,7 @@ body:has(.creditos.aberta) .atalho-menu {
 }
 
 /* sem teclado (toque), o aviso do ESC não faz sentido */
-@media (hover: none) and (pointer: coarse) {
+@media (pointer: coarse), (hover: none), (max-width: 760px) {
     .atalho-menu {
         display: none;
     }

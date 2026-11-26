@@ -54,7 +54,8 @@
         { re: /hist|stor/i,        pt: ['historiaPT.png'] },
         { re: /lingua|langua/i,    pt: ['linguagemPT.png'] },
         { re: /catalog/i,          pt: ['catalogoPT.png'] },
-        { re: /credit/i,           pt: ['creditosPT.png', 'creditoPT.png'] }
+        { re: /credit/i,           pt: ['creditosPT.png', 'creditoPT.png'] },
+        { re: /modo.?livre|free.?mode|livre|free/i, pt: ['modoLivrePT.png'] }
     ];
 
     function semAcento(s) {

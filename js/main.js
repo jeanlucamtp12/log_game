@@ -177,7 +177,8 @@ let lastXp = null;
 // Lado do vidro em que cada painel aparece (igual ao lado do botão no console).
 // O Alvo (imagem) é do lado direito. Catálogo e Manual são exceções: abrem centralizados.
 const SIDE = { objectives: "left", terminal: "left", catalog: "center", manual: "center", reports: "center", report: "center", messages: "right" };
-const isWide = () => window.matchMedia("(min-width: 761px)").matches;
+const isPhone = () => window.matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 932px)").matches;
+const isWide = () => !isPhone() && window.matchMedia("(min-width: 761px)").matches;
 // O alvo só convive com painéis do lado esquerdo (e só em telas largas)
 const targetFitsWith = (name) => isWide() && SIDE[name] === "left";
 const XP_SEGMENTS = 10;
@@ -486,7 +487,7 @@ function openMonitor(name) {
   if (name === "manual") setManualTab(state.checkpointPending ? "protocolos" : manualTab);
   if (name === "terminal") {
     renderTerminal();
-    setTimeout(() => el.commandInput.focus(), 80);
+    if (!window.matchMedia("(pointer: coarse)").matches) setTimeout(() => el.commandInput.focus(), 80);
   }
   syncButtons();
 }
@@ -831,7 +832,18 @@ function showTarget() {
 
 function hideTarget() {
   el.targetView.hidden = true;
+  el.targetView.classList.remove("is-expanded");
+  syncTargetExpand();
   syncButtons();
+}
+
+function syncTargetExpand() {
+  const button = $("btn-target-expand");
+  const expanded = el.targetView.classList.contains("is-expanded");
+  button.setAttribute("aria-pressed", String(expanded));
+  button.setAttribute("aria-label", expanded ? L("Recolher alvo", "Collapse target") : L("Ampliar alvo", "Expand target"));
+  button.title = button.getAttribute("aria-label");
+  button.textContent = expanded ? "⤡" : "⤢";
 }
 
 // ===== Objective selection =====
@@ -2202,6 +2214,11 @@ function tickTimer() {
 // ===== Events =====
 function bindEvents() {
   el.btnTarget.addEventListener("click", toggleTarget);
+  $("btn-target-expand").addEventListener("click", () => {
+    el.targetView.classList.toggle("is-expanded");
+    syncTargetExpand();
+  });
+  syncTargetExpand();
   el.btnMission.addEventListener("click", () => openMonitor("objectives"));
   el.btnCatalog.addEventListener("click", () => openMonitor("catalog"));
   el.btnEndMenu.addEventListener("click", () => { window.location.href = "./index.html"; });
@@ -2282,18 +2299,23 @@ function bindEvents() {
 // O painel é desenhado num tamanho de projeto e encolhido por inteiro (zoom) em telas menores.
 // Celular em pé: só a largura conta (o teclado virtual mexe na altura). Demais telas: largura e altura.
 function fitConsole() {
-  const mobile = window.innerWidth <= 760;
+  const mobile = window.innerWidth <= 760 && window.innerHeight > window.innerWidth;
+  const phone = isPhone();
+  document.documentElement.classList.toggle("phone-layout", phone);
   const fits = [1, window.innerWidth / (mobile ? 390 : 1000)];
   if (!mobile) fits.push(Math.max(window.innerHeight, 360) / 660);
   // celular baixo: o painel não passa de ~36% da altura (ignora encolhimento pelo teclado virtual)
   else fits.push((Math.max(window.innerHeight, 480) * 0.36) / 206);
   // tablet em pé: largura de projeto menor, painel maior
   if (!mobile && window.innerHeight > window.innerWidth) { fits[0] = 1.2; fits[1] = window.innerWidth / 740; }
-  const scale = Math.max(0.45, Math.min(...fits));
+  const scale = Math.max(0.45, Math.min(...fits) * (phone ? 1.14 : 1));
   const width = mobile ? window.innerWidth / scale : Math.min(960, (window.innerWidth * 0.96) / scale);
   const root = document.documentElement.style;
   root.setProperty("--console-scale", scale.toFixed(3));
   root.setProperty("--console-w", `${width.toFixed(1)}px`);
+  if (phone) {
+    root.setProperty("--phone-console-height", `${Math.ceil(document.querySelector(".ship-console").getBoundingClientRect().height)}px`);
+  }
 }
 
 // ===== Init =====
@@ -2355,3 +2377,17 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   window.location.href = "./index.html";
 });
+/* O teclado reduz o vidro disponível, mas não cobre os controles da nave. */
+(function () {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  function ajusta() {
+    const root = document.documentElement.style;
+    const gap = isPhone() ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    root.setProperty("--phone-keyboard-gap", `${gap}px`);
+    root.setProperty("--phone-visible-top", `${isPhone() ? vv.offsetTop : 0}px`);
+  }
+  vv.addEventListener("resize", ajusta);
+  vv.addEventListener("scroll", ajusta);
+  ajusta();
+})();
