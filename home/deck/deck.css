@@ -1413,7 +1413,7 @@ body.com-visor .flutuantes {
 }
 .guia-neil[hidden] { display: none; }
 .guia-caixa {
-    position: relative; width: min(520px, 100%); max-height: 90vh; overflow-y: auto;
+    position: relative; width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
     padding: 26px; border-radius: 14px; border: 1px solid var(--linha);
     background: linear-gradient(180deg, var(--fundo-2), var(--fundo)); color: var(--texto);
 }
@@ -1426,3 +1426,27 @@ body.com-visor .flutuantes {
     width: 100%; padding: 12px; border: 0; border-radius: 10px; cursor: pointer;
     background: var(--ouro); color: var(--fundo); font: 700 16px var(--fonte);
 }
+
+/* ---------- ações sobre a miniatura ---------- */
+.mini-acoes { display: flex; gap: 6px; }
+
+/* ---------- carta já usada na rodada ---------- */
+.marca-usada {
+    position: relative; display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    color: #DDEBEF; background: rgba(11, 17, 32, .55); border: 0; border-radius: 50%; cursor: pointer;
+}
+.marca-usada::after { content: ''; position: absolute; inset: -5px; }
+.marca-usada svg, .btn-usada svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.marca-usada[aria-pressed="true"] { color: #0f1a12; background: #7fdc9a; }
+.mini-item.usada .mini { opacity: .38; filter: grayscale(.8); }
+.btn-usada {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;
+    margin-bottom: 8px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(127, 220, 154, .55);
+    background: transparent; color: #bfeccc; font: inherit; font-weight: 700; cursor: pointer;
+}
+.btn-usada[hidden] { display: none; }
+.btn-usada[aria-pressed="true"] { background: #7fdc9a; color: #0f1a12; }
+.visor-baixo .btn-usada { flex: 1 0 100%; max-width: 260px; min-height: 38px; margin: 0 auto 2px; }
+#grade .mini-acoes { top: 3px; right: 4px; gap: 4px; }
+#grade .marca, #grade .marca-usada { width: 24px; height: 24px; }
+#grade .marca svg, #grade .marca-usada svg { width: 14px; height: 14px; }

@@ -46,6 +46,7 @@
             ampliar: 'Ampliar',
             reduzir: 'Reduzir',
             favoritas: 'Favoritas',
+            usar: 'Marcar como usada', usada: 'Usada',
             favoritar: 'Favoritar',
             favoritada: 'Favorita',
             catCurta: ['Rovers e veículos', 'Pousadores', 'Sondas e telescópios', 'Pedaços de nave e entulho', 'Objetos'],
@@ -75,6 +76,7 @@
             ampliar: 'Zoom in',
             reduzir: 'Zoom out',
             favoritas: 'Favorites',
+            usar: 'Mark as used', usada: 'Used',
             favoritar: 'Favorite',
             favoritada: 'Favorited',
             catCurta: ['Rovers and vehicles', 'Landers', 'Probes and telescopes', 'Spacecraft parts and debris', 'Objects'],
@@ -95,15 +97,20 @@
 
     /* favoritas do jogador, salvas no aparelho (pelo id do JSON) */
     const CHAVE_MARCAS = 'log-deck-marcas';
-    const marcas = { fav: new Set() };
+    const marcas = { fav: new Set(), usada: new Set() };
     try {
         const m = JSON.parse(localStorage.getItem(CHAVE_MARCAS) || 'null');
         if (m && Array.isArray(m.f)) m.f.forEach(i => marcas.fav.add(i));
+        if (m && Array.isArray(m.u)) m.u.forEach(i => marcas.usada.add(i));
     } catch (e) { /* sem armazenamento: as favoritas valem só até fechar a página */ }
 
-    function alterna(id) {
-        if (marcas.fav.has(id)) marcas.fav.delete(id); else marcas.fav.add(id);
-        try { localStorage.setItem(CHAVE_MARCAS, JSON.stringify({ f: [...marcas.fav] })); } catch (e) { /* ok */ }
+    function salvaMarcas() {
+        try { localStorage.setItem(CHAVE_MARCAS, JSON.stringify({ f: [...marcas.fav], u: [...marcas.usada] })); } catch (e) { /* ok */ }
+    }
+    function alterna(id, tipo = 'fav') {
+        const c = marcas[tipo];
+        if (c.has(id)) c.delete(id); else c.add(id);
+        salvaMarcas();
     }
 
     let lista = [];          // cartas navegáveis no visualizador
@@ -530,12 +537,13 @@ ${linhas}
         }, { root: elRolagem, rootMargin: '600px 0px' })
         : null;
 
+    const ICONE_CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
     const ICONE_ESTRELA = '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/>';
 
     function criaAcoes() {
         const d = document.createElement('div');
         d.className = 'mini-acoes';
-        d.innerHTML = `<button type="button" class="marca" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_ESTRELA}</svg></button>`;
+        d.innerHTML = `<button type="button" class="marca" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_ESTRELA}</svg></button><button type="button" class="marca-usada" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_CHECK}</svg></button>`;
         return d;
     }
 
@@ -547,6 +555,9 @@ ${linhas}
         b.setAttribute('aria-pressed', String(f));
         b.setAttribute('aria-label', `${f ? u.favoritada : u.favoritar}: ${nomeCarta(li._item)}`);
         b.title = f ? u.favoritada : u.favoritar;
+        const us = marcas.usada.has(li.dataset.id), bu = $('.marca-usada', li);
+        li.classList.toggle('usada', us);
+        if (bu) { bu.setAttribute('aria-pressed', String(us)); bu.setAttribute('aria-label', `${us ? u.usada : u.usar}: ${nomeCarta(li._item)}`); bu.title = us ? u.usada : u.usar; }
     }
 
     function atualizaMini(id) {
@@ -603,7 +614,7 @@ ${linhas}
         });
         const u = UI[idioma];
         elContagem.textContent = u.mostrando(n, cartas.length);
-        elLimpar.hidden = filtro.local.size === 0 && filtro.cat.size === 0 && !filtro.fav;
+        elLimpar.hidden = filtro.local.size === 0 && filtro.cat.size === 0 && !filtro.fav && marcas.usada.size === 0;
         elFavFiltro.hidden = nFav === 0;   // o botão aparece quando existe a primeira favorita
         elFavFiltro.setAttribute('aria-pressed', String(filtro.fav));
         elFavFiltro.setAttribute('aria-label', `${u.favoritas}: ${nFav}`);
@@ -651,6 +662,7 @@ ${linhas}
         filtro.fav = false;
         /* limpa também todas as favoritas, inclusive as salvas no aparelho */
         marcas.fav.clear();
+        marcas.usada.clear();
         try { localStorage.removeItem(CHAVE_MARCAS); } catch (e) { /* ok */ }
         $$('.mini-item').forEach(pintaMini);
         pintaViewerMarcas();
@@ -660,10 +672,10 @@ ${linhas}
 
     /* favoritar direto na miniatura */
     elGrade.addEventListener('click', e => {
-        const b = e.target.closest('.marca');
+        const b = e.target.closest('.marca, .marca-usada');
         if (!b) return;
         const li = b.closest('.mini-item');
-        alterna(li.dataset.id);
+        alterna(li.dataset.id, b.classList.contains('marca-usada') ? 'usada' : 'fav');
         pintaMini(li);
         pintaViewerMarcas();
         aplicaFiltro();
@@ -692,6 +704,7 @@ ${linhas}
     const btnZoom = $('#btn-zoom');
     const meio = $('.visor-meio');
     const btnFav = $('#btn-fav');
+    const btnUsada = $('#btn-usada');
     const btnAnt = $('#btn-ant');
     const btnProx = $('#btn-prox');
     const btnFechar = $('#btn-fechar');
@@ -785,7 +798,11 @@ ${linhas}
     function pintaViewerMarcas() {
         const item = aberto ? lista[indice] : null;
         btnFav.hidden = !item || !!item.tipo;   // manuais não têm favorito
+        btnUsada.hidden = btnFav.hidden;
         if (btnFav.hidden) return;
+        const us = marcas.usada.has(item.id);
+        btnUsada.setAttribute('aria-pressed', String(us));
+        btnUsada.lastElementChild.textContent = us ? UI[idioma].usada : UI[idioma].usar;
         const u = UI[idioma], f = marcas.fav.has(item.id);
         btnFav.setAttribute('aria-pressed', String(f));
         btnFav.setAttribute('aria-label', f ? u.favoritada : u.favoritar);
@@ -801,6 +818,14 @@ ${linhas}
         aplicaFiltro();
     }
     btnFav.addEventListener('click', alternaDoViewer);
+    btnUsada.addEventListener('click', () => {
+        const item = lista[indice];
+        if (!aberto || !item || item.tipo) return;
+        alterna(item.id, 'usada');
+        atualizaMini(item.id);
+        pintaViewerMarcas();
+        aplicaFiltro();
+    });
     visor.addEventListener('click', e => {
         if (e.target === visor || e.target.classList.contains('visor-corpo')) fecha();
     });
@@ -841,6 +866,35 @@ ${linhas}
         cartao.addEventListener('pointerleave', solta);
     }
 
+    /* deslizar o dedo para o lado troca de carta (a carta acompanha o dedo) */
+    let arrasto = null;
+    meio.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1 || visor.classList.contains('com-zoom')) { arrasto = null; return; }
+        arrasto = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, lado: null };
+    }, { passive: true });
+    meio.addEventListener('touchmove', e => {
+        if (!arrasto) return;
+        const dx = e.touches[0].clientX - arrasto.x, dy = e.touches[0].clientY - arrasto.y;
+        if (arrasto.lado === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) arrasto.lado = Math.abs(dx) > Math.abs(dy);
+        if (!arrasto.lado) return;
+        e.preventDefault();
+        const borda = (dx > 0 && indice === 0) || (dx < 0 && indice === lista.length - 1);
+        arrasto.dx = borda ? dx / 4 : dx;
+        palco.style.transition = 'none';
+        palco.style.transform = `translateX(${arrasto.dx}px) rotate(${arrasto.dx / 40}deg)`;
+    }, { passive: false });
+    function fimArrasto() {
+        if (!arrasto) return;
+        const { dx, lado } = arrasto;
+        arrasto = null;
+        palco.style.transition = 'transform .2s ease';
+        palco.style.transform = '';
+        if (lado && Math.abs(dx) > 60) { toque = null; vai(dx < 0 ? 1 : -1); }
+        setTimeout(() => { palco.style.transition = ''; }, 220);
+    }
+    meio.addEventListener('touchend', fimArrasto);
+    meio.addEventListener('touchcancel', fimArrasto);
+
     let toque = null;
     visor.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') toque = { x: e.clientX, y: e.clientY }; });
     visor.addEventListener('pointerup', e => {
@@ -848,7 +902,7 @@ ${linhas}
         const dx = e.clientX - toque.x, dy = e.clientY - toque.y;
         toque = null;
         const comZoom = visor.classList.contains('com-zoom');
-        if (!comZoom && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) return vai(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) > 10) return;   // deslizar é tratado pelo arrasto acima
         // toque simples na carta: amplia (ou reduz). Com zoom, rolar/arrastar não conta como toque.
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.target.closest('#cartao')) zoom();
     });

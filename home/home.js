@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // O modo história do Alex ainda não foi feito para celular; o deck do Neil funciona.
     const consultaCelular = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 932px)');
-    const ehCelular = () => consultaCelular.matches;
+    const ehCelular = () => false; // Alex liberado no celular
 
     const historia = document.getElementById('historia');
     let aviso = null;

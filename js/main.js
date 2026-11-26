@@ -2284,8 +2284,12 @@ function bindEvents() {
 function fitConsole() {
   const mobile = window.innerWidth <= 760;
   const fits = [1, window.innerWidth / (mobile ? 390 : 1000)];
-  if (!mobile) fits.push(Math.max(window.innerHeight, 560) / 660);
-  const scale = Math.max(0.5, Math.min(...fits));
+  if (!mobile) fits.push(Math.max(window.innerHeight, 360) / 660);
+  // celular baixo: o painel não passa de ~36% da altura (ignora encolhimento pelo teclado virtual)
+  else fits.push((Math.max(window.innerHeight, 480) * 0.36) / 206);
+  // tablet em pé: largura de projeto menor, painel maior
+  if (!mobile && window.innerHeight > window.innerWidth) { fits[0] = 1.2; fits[1] = window.innerWidth / 740; }
+  const scale = Math.max(0.45, Math.min(...fits));
   const width = mobile ? window.innerWidth / scale : Math.min(960, (window.innerWidth * 0.96) / scale);
   const root = document.documentElement.style;
   root.setProperty("--console-scale", scale.toFixed(3));

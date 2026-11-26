@@ -732,7 +732,7 @@
 /* =========================================================
    AVISO: modo história do Alex indisponível no celular
    ========================================================= */
-.modo-celular .lado-tela { opacity: 0.6; }
+/* .modo-celular .lado-tela liberado */
 
 .aviso-mobile {
     position: fixed;
